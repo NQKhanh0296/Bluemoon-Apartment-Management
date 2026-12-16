@@ -1,5 +1,5 @@
 server:
-  port: ${SERVER_PORT:8080}
+  port: ${PORT:${SERVER_PORT:8080}}
 
 spring:
   application:
@@ -65,7 +65,7 @@ spring:
     activate:
       on-profile: postgres
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/bluemoon}
+    url: ${DB_URL:jdbc:postgresql://${PGHOST:localhost}:${PGPORT:5432}/${PGDATABASE:bluemoon}}
     driver-class-name: org.postgresql.Driver
-    username: ${DB_USER:bluemoon}
-    password: ${DB_PASSWORD:bluemoon}
+    username: ${DB_USER:${PGUSER:bluemoon}}
+    password: ${DB_PASSWORD:${PGPASSWORD:bluemoon}}
