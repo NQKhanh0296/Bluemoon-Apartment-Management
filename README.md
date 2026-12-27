@@ -1,93 +1,124 @@
-# Placeholder
-## Link driver tổng hợp
-https://drive.google.com/drive/folders/1Yui63yzXXiwQ4NaKhv_d-khm-LfBLj9C?usp=drive_link
+# Blue Moon — Apartment Management System
 
-## Getting started
+A full-stack web application for centralizing apartment building operations, financial billing, and resident services. Built as a 5-member team project for the **Software Engineering (`IT4082`)** course at **Hanoi University of Science and Technology (HUST)** following an **Agile/Scrum** workflow (4 one-week sprints).
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+> *Originally developed on GitLab with Feature Branch workflow, Merge Requests, and automated SAST & Secret Detection CI (`.gitlab-ci.yml`), then mirrored to GitHub for portfolio showcase.*
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+---
 
-## Add your files
+## Key Features
 
-* [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+### 1. Authentication, Registration & Role-Based Access Control (RBAC)
+- Stateless **JWT authentication** (12-hour tokens), **BCrypt** password hashing, and two-layer authorization (React route guards + Spring Security `@PreAuthorize`).
+- Three dedicated roles: **`ADMIN`**, **`ACCOUNTANT`**, and **`RESIDENT`**.
+- **Resident Self-Registration & Admin Approval** workflow: residents register with hierarchical *Building → Floor → Apartment* selection (`PENDING` status); administrators review, link 1-to-1 with an existing resident profile, and approve or reject with reason (`APPROVED` / `REJECTED`).
+- Password reset flow via one-time tokens and comprehensive **`AuditLog`** tracking for critical administrative and financial operations.
 
+### 2. Management Portal (`ADMIN` & `ACCOUNTANT`)
+- **Property Hierarchy:** Manage *Buildings → Floors → Apartments* with automatic status transition history (`apartment_status_history`) and Excel bulk import.
+- **Households & Residents:** Manage households, resident profiles, time-bound resident–apartment relations (`OWNER`, `TENANT`, `FAMILY_MEMBER`), population movements (`MOVE_IN`, `MOVE_OUT`, `HOUSEHOLD_TRANSFER`), and temporary residence/absence records.
+- **Finance, Billing & Reconciliation:** Flexible fee configuration (fixed, per-area, utility-metered, vehicle-based), billing periods, bulk Excel utility meter import (**Apache POI**) with verification workflow, batch invoice preview/generation/issuance/cancellation, multi-installment payment allocation (`payment_allocations`), debt tracking, and CSV reconciliation export.
+- **Operations & Reporting:** Vehicle registration approval, elevator/parking access card requests & assignments, maintenance ticket tracking, targeted announcements, and KPI dashboards (**Recharts**).
+
+### 3. Resident Portal (`RESIDENT`)
+- Isolated tenant-scoped portal allowing residents to view their apartment and household details, inspect itemized invoices and payment history, submit maintenance requests with image uploads, apply for vehicle parking/access cards, and receive personal notifications.
+
+### 4. User Experience & AI Enhancements
+- **3D Interactive Login Scene** (`Three.js` / `@react-three/fiber`) with a **Low-Graphic Mode** toggle for mobile and low-spec devices.
+- **Bilingual UI (Vietnamese / English)** and light/dark theme switching.
+- **Context-Aware AI Assistant** (side-panel chat with OpenAI `gpt-4o-mini` integration and conversation history) and interactive per-tab **Guided Onboarding Tours**.
+
+---
+
+## Architecture & Database Design
+
+The system follows a decoupled **Client–Server architecture**:
+
+```text
+React 19 + TypeScript SPA  ──(HTTPS / Bearer JWT)──▶  Nginx / Vercel Reverse Proxy
+                                                             │
+                                                             ▼
+PostgreSQL 16 / H2  ◀──(Spring Data JPA / Flyway)──  Spring Boot 3.5 REST API (Java 21)
+                                                             │
+                                                             ▼
+                                                  OpenAI API & Apache POI
 ```
-cd existing_repo
-git remote add origin https://gitlab.nqtuan0192.me/dumdum/placeholder.git
-git branch -M main
-git push -uf origin main
+
+- **Database Schema:** Normalized **30-table relational database** organized into **7 business domains** (Auth/RBAC/Audit, Property, Households & Residents, Finance & Billing, Utility Meters, Vehicles & Access Cards, Notifications & Maintenance).
+- **Schema Versioning:** Managed via **6 Flyway SQL migrations (`V1`–`V6`)** with strict `UNIQUE`, `CHECK`, foreign-key, and composite-key constraints ensuring cross-compatibility between local **H2 (`MODE=PostgreSQL`)** and production **PostgreSQL 16**.
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | React 19, TypeScript 5.9, Vite 7, Ant Design 6, React Router 7, Axios, Recharts, Three.js / React Three Fiber, GSAP |
+| **Backend** | Java 21, Spring Boot 3.5, Spring Security, JJWT, Spring Data JPA / Hibernate, Flyway, Apache POI, Springdoc OpenAPI (Swagger UI) |
+| **Database & AI** | PostgreSQL 16 (Production/Docker), H2 Database (Local Dev), OpenAI API (`gpt-4o-mini`) |
+| **DevOps & Tools** | Docker, Docker Compose, Nginx 1.27, GitLab CI (SAST & Secret Detection), Vercel / Render / Railway |
+
+---
+
+## Project Structure
+
+```text
+Bluemoon-Apartment-Management/
+├── backend/                     # Java 21 + Spring Boot 3.5 RESTful API
+│   ├── Dockerfile               # Multi-stage Docker build (JDK 21 -> JRE 21)
+│   └── src/main/
+│       ├── java/com/bluemoon/   # config, security, domain, repo, service, seed, web
+│       └── resources/db/migration/  # Flyway SQL scripts (V1__schema.sql .. V6)
+├── frontend/                    # React 19 + TypeScript + Vite SPA
+│   ├── Dockerfile               # Vite build served via Nginx 1.27-alpine
+│   ├── nginx.conf               # Reverse proxy for /api/, /swagger-ui/, /v3/api-docs
+│   └── src/                     # components, context, layouts, lib, pages (admin & resident)
+├── docker-compose.yml           # Orchestrates postgres, backend, and frontend containers
+├── TUTORIAL.md                  # Detailed local setup guide (Vietnamese)
+└── .env.example                 # Environment variable template (OPENAI_API_KEY, OPENAI_MODEL)
 ```
 
-## Integrate with your tools
+---
 
-* [Set up project integrations](https://gitlab.nqtuan0192.me/dumdum/placeholder/-/settings/integrations)
+## Quick Start
 
-## Collaborate with your team
+### Option 1: Docker Compose (Recommended — PostgreSQL 16)
+```bash
+# (Optional) Copy .env.example to .env and set OPENAI_API_KEY to enable the AI Assistant
+cp .env.example .env
 
-* [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+# Build and start all 3 containers (postgres, backend, frontend)
+docker compose up --build -d
+```
+- **Web App:** `http://localhost:5173`
+- **Swagger API Docs:** `http://localhost:8080/swagger-ui.html`
 
-## Test and Deploy
+### Option 2: Local Development (H2 Embedded Database)
+Requires **JDK 21+** and **Node.js 20+**.
+```bash
+# Terminal 1 — Backend (port 8080, auto-runs Flyway V1–V6 & sample DataSeeder)
+cd backend
+./mvnw spring-boot:run
 
-Use the built-in continuous integration in GitLab.
+# Terminal 2 — Frontend (port 5173)
+cd frontend
+npm install
+npm run dev
+```
+*(Windows users can also run `.\run-local.ps1` / `.\stop-local.ps1`. See [TUTORIAL.md](TUTORIAL.md) for detailed instructions.)*
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+### Default Demo Accounts *(Password: `123456`)*
+- **Admin:** `admin`
+- **Accountant:** `ketoan`
+- **Resident:** `resident`
 
-***
+---
 
-# Editing this README
+## Team & My Contributions
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+Developed by **Group 13 — HUST SoICT (`IT4082`, 2026.1)** (5 members).
 
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+**My Role — Nguyen Quoc Khanh (Database & Backend Developer):**
+- Designed the **30-table relational database schema (ERD)**, table specifications, integrity constraints, and **Flyway migrations (`V1`–`V6`)**.
+- Implemented the backend logic and REST APIs for **Resident Self-Registration & Admin Approval** (Flyway `V2`, Spring Boot, Spring Security, status workflow `PENDING/APPROVED/REJECTED`, 1-to-1 resident profile linking, and audit logging).
+- Co-authored the software engineering report covering project planning, system architecture, and database design.
